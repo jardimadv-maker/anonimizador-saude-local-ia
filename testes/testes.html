@@ -26,6 +26,14 @@ function cpfSorteado() { const b = Array.from({ length: 9 }, () => Math.floor(Ma
 function cnsSorteado() { for (;;) { const s = '7' + Array.from({ length: 14 }, () => Math.floor(Math.random() * 10)).join(''); let t = 0; for (let i = 0; i < 15; i++) t += s[i] * (15 - i); if (t % 11 === 0) return s; } }
 const cpf = cpfSorteado(), cns = cnsSorteado();
 
+// PDF: cada texto com a posicao na pagina [x, y, texto], na ordem em que foi gravado
+const lerPdf = (...paginas) => {
+  const ps = paginas.map(l => ({ linhas: W._docPdfLinhas(l.map(([x, y, str]) => ({ str, transform: [11, 0, 0, 11, x, y], width: str.length * 5.5, hasEOL: false }))) }));
+  W._docPdfTabelas(ps);
+  return W._docPdfBlocos(ps);
+};
+const PROSA = 'Texto corrido que ocupa a largura inteira da página e não faz parte de tabela nenhuma, só para conferir.';
+
 // some: nao pode restar no texto | fica: tem de continuar igual | tem: rotulo ou trecho esperado
 const CASOS = [
   { nome: 'Ficha com campos em linha', entrada: 'Paciente: Fulana de Tal Exemplo Idade: 45 anos Sexo: F\nMãe: Beltrana de Tal\nMédico: Dr. Sicrano Fictício CRM/RS 00000', some: ['Fulana', 'Beltrana', 'Sicrano', 'Fictício', 'CRM/RS 00000'], fica: ['Idade: 45 anos', 'Sexo: F'], tem: ['[PACIENTE 1]', '[FAMILIAR 1]', '[PROFISSIONAL 1]', '[CRM 1]'] },
@@ -75,7 +83,17 @@ const CASOS = [
   { nome: 'Itens da IA local', entrada: 'O vizinho Zorbão trouxe o paciente da Praia Inventada depois do culto na Igreja Imaginária.', ia: { pessoas: ['Zorbão'], instituicoes: ['Igreja Imaginária'], lugares: ['Praia Inventada'] }, some: ['Zorbão', 'Praia Inventada', 'Igreja Imaginária'] },
   { nome: 'Item liberado continua visível', entrada: 'Paciente: Fulana de Tal. Dra. Sicrana avaliou.', liberados: ['sicrana'], some: ['Fulana'], fica: ['Dra. Sicrana avaliou'] },
   { nome: 'Item liberado com negrito no meio', entrada: 'Dra. **SICRANA** MODELO FICTÍCIA avaliou.', liberados: ['sicrana modelo ficticia'], semRotulos: true, fica: ['**SICRANA** MODELO FICTÍCIA avaliou'] },
-  { nome: 'Sem ocultar profissionais', entrada: 'Paciente: Fulana de Tal. Dr. Sicrano Exemplo CRM/RS 00000.', sem: ['profissionais'], some: ['Fulana'], fica: ['Sicrano Exemplo', 'CRM/RS 00000'] }
+  { nome: 'Sem ocultar profissionais', entrada: 'Paciente: Fulana de Tal. Dr. Sicrano Exemplo CRM/RS 00000.', sem: ['profissionais'], some: ['Fulana'], fica: ['Sicrano Exemplo', 'CRM/RS 00000'] },
+  { nome: 'Tabela: título de coluna não é nome nem endereço', entrada: () => [{ tipo: 'tabela', linhas: [['Paciente', 'Nascimento', 'Endereço', 'Telefone'], ['Fulana de Tal', '01/02/1980', 'Rua Inexistente, 10', '(99) 99999-9999']] }], some: ['Fulana', '1980', 'Inexistente', '99999'], tem: ['Paciente | Nascimento | Endereço | Telefone', '[PACIENTE 1] | [DATA DE NASCIMENTO 1]'] },
+  { nome: 'Tabela: "Nome do cliente" e "Número do RG" no alto', entrada: () => [{ tipo: 'tabela', linhas: [['Nome do cliente', 'Número do RG', 'Data de nascimento'], ['Fulana de Tal', '0000001111', '01/02/1980']] }], some: ['Fulana', '1111', '1980'], tem: ['Nome do cliente | Número do RG', '[RG 1]'] },
+  { nome: 'Tabela: nome curto continua oculto', entrada: () => [{ tipo: 'tabela', linhas: [['Paciente', 'Ana Luz'], ['Mãe', 'Lia Sol']] }], some: ['Ana', 'Lia'] },
+  { nome: 'PDF: tabela com colunas quase encostadas', entrada: () => lerPdf([[60, 700, 'Nome'], [190, 700, 'RG'], [250, 700, 'Nascimento'], [60, 685, 'Fulana de Tal Exemplo'], [190, 685, '0000001111'], [250, 685, '01/02/1980'], [60, 670, 'Beltrano Modelo Teste'], [190, 670, '0000002222'], [250, 670, '03/04/1975'], [60, 640, PROSA]]), some: ['Fulana', 'Beltrano', '1111', '2222', '1980', '1975'], fica: ['| Nascimento', PROSA], tem: ['Nome | RG'] },
+  { nome: 'PDF: rótulo e nome quebrados em duas linhas', entrada: () => lerPdf([[60, 700, 'Nome do'], [60, 687, 'paciente'], [200, 700, 'Cartão'], [200, 687, 'SUS'], [340, 700, 'Prontuário'], [60, 665, 'Fulana de'], [60, 652, 'Tal Exemplo'], [200, 665, '000 0000 0000 0000'], [340, 665, '98765'], [60, 630, 'Beltrano Teste'], [200, 630, '000 0000 0000 0001'], [340, 630, '43210'], [60, 600, PROSA]]), some: ['Fulana', 'Exemplo', 'Beltrano', '0000', '98765', '43210'], fica: [PROSA], tem: ['Nome do paciente | Cartão SUS'] },
+  { nome: 'PDF: sobrenome na linha de baixo fica com a pessoa certa', entrada: () => { const b = lerPdf([[60, 700, 'Nome'], [220, 700, 'RG'], [60, 687, 'Fulana de'], [220, 687, '0000001111'], [60, 674, 'Tal Exemplo'], [60, 661, 'Beltrano'], [220, 661, '0000002222'], [60, 648, 'Teste'], [60, 610, PROSA]]); b.push({ tipo: 'p', texto: JSON.stringify(b[0].linhas) === JSON.stringify([['Nome', 'RG'], ['Fulana de Tal Exemplo', '0000001111'], ['Beltrano Teste', '0000002222']]) ? 'atribuição certa' : 'atribuição errada' }); return b; }, some: ['Fulana', 'Exemplo', 'Beltrano', '1111', '2222'], fica: ['atribuição certa'] },
+  { nome: 'PDF: gravado coluna por coluna', entrada: () => lerPdf([[60, 700, 'Paciente'], [60, 685, 'Fulana de Tal'], [60, 670, 'Beltrano Teste'], [220, 700, 'Nascimento'], [220, 685, '01/02/1980'], [220, 670, '03/04/1975'], [60, 640, PROSA]]), some: ['Fulana', 'Beltrano', '1980', '1975'], fica: [PROSA] },
+  { nome: 'PDF: tabela que continua na outra página, com a linha partida', entrada: () => lerPdf([[60, 100, 'Nome'], [220, 100, 'RG'], [60, 85, 'Fulana de Tal'], [220, 85, '0000001111'], [60, 70, 'Beltrano Teste'], [220, 70, '0000002222']], [[60, 780, 'Zorbino'], [60, 765, 'Sicrana Modelo'], [220, 765, '0000003333'], [60, 735, PROSA]]), some: ['Fulana', 'Beltrano', 'Zorbino', 'Sicrana', '1111', '2222', '3333'], fica: [PROSA] },
+  { nome: 'PDF: página em duas colunas não vira tabela', entrada: () => lerPdf([[60, 700, 'Anamnese'], [60, 686, 'Dor no dente há dois'], [60, 672, 'dias, sem febre e'], [60, 658, 'sem inchaço.'], [320, 700, 'Medicamentos'], [320, 686, 'Usa um comprimido'], [320, 672, 'por dia e nega'], [320, 658, 'alergias.']]), fica: ['dias, sem febre e sem inchaço', 'por dia e nega alergias'], semRotulos: true },
+  { nome: 'PDF: texto sem tabela não muda', entrada: () => lerPdf([[60, 700, PROSA], [60, 686, 'RG e nome são os dados'], [200, 686, 'pedidos na recepção.'], [60, 672, PROSA]]), fica: ['RG e nome são os dados'], semRotulos: true }
 ];
 const el = (tag, txt, cls) => { const e = document.createElement(tag); e.textContent = txt; if (cls) e.className = cls; return e; };
 function rodar() {
@@ -84,7 +102,7 @@ function rodar() {
   for (const c of CASOS) {
     const p = []; let r = { texto: '', chave: {} };
     try {
-      r = anonimizar(c.entrada, c);
+      r = anonimizar(typeof c.entrada === 'function' ? c.entrada() : c.entrada, c);
       for (const s of c.some || []) if (r.texto.includes(s)) p.push('continuou visível: "' + s + '"');
       for (const s of c.fica || []) if (!r.texto.includes(s)) p.push('sumiu ou mudou: "' + s + '"');
       for (const s of c.tem || []) if (!r.texto.includes(s)) p.push('faltou: "' + s + '"');

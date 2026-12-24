@@ -81,7 +81,7 @@ Detalhes: [docs/SEGURANCA.md](docs/SEGURANCA.md).
 
 ## Testes
 
-A página [testes/testes.html](testes/testes.html) roda 48 casos fictícios. As instruções estão no topo dela.
+A página [testes/testes.html](testes/testes.html) roda 58 casos fictícios. As instruções estão no topo dela.
 
 ## Aviso
 
