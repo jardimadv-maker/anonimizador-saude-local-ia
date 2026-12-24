@@ -1,12 +1,16 @@
 # Anonimizador Saúde
 
-DOI: [10.5281/zenodo.25614401](https://doi.org/10.5281/zenodo.25614401)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25614400.svg)](https://doi.org/10.5281/zenodo.25614400)
 
 **Tira do prontuário o que identifica o paciente, no seu próprio computador, antes de você usar qualquer IA na nuvem.**
 
 Feito para dentistas, médicos, psicólogos, enfermeiros, fisioterapeutas e outros profissionais de saúde que querem ajuda de uma IA para estudar um caso, resumir uma evolução ou redigir um relatório, sem entregar a ela os dados do paciente.
 
 É um único arquivo HTML. Abre com dois cliques no Chrome ou no Edge, funciona sem internet, sem conta e sem instalação. Nasceu do [Anonimizador Local com IA](https://github.com/jardimadv-maker/anonimizador-local-ia), feito para a área jurídica.
+
+**Baixar:** [Anonimizador_Saude.html](https://github.com/jardimadv-maker/anonimizador-saude-local-ia/releases/latest/download/Anonimizador_Saude.html)
+
+**Texto de apresentação:** [Do prontuário ao Markdown](https://doi.org/10.5281/zenodo.25614544) (4 páginas, em PDF), que explica o que é o Markdown e mostra o programa em funcionamento.
 
 > **Versão 0.1.0, de teste.** Foi testada só com documentos fictícios. Antes de usar com um caso real, confira a prévia inteira. Nenhuma ferramenta automática pega tudo.
 
@@ -32,7 +36,7 @@ A lista completa do que é ocultado está em [docs/O_QUE_OCULTA.md](docs/O_QUE_O
 
 ## Como usar
 
-1. Abra `Anonimizador_Saude.html` com dois cliques.
+1. Baixe o [Anonimizador_Saude.html](https://github.com/jardimadv-maker/anonimizador-saude-local-ia/releases/latest/download/Anonimizador_Saude.html) e abra com dois cliques.
 2. Arraste os arquivos ou cole o texto.
 3. Se os documentos forem do mesmo paciente, marque **"Juntar tudo num único pacote"**.
 4. Clique em **Processar**.
@@ -49,7 +53,7 @@ Para treinar sem risco, use os documentos fictícios da pasta [exemplos](exemplo
 
 Sem IA, a ferramenta usa regras. Com um modelo rodando no seu computador, pelo [LM Studio](https://lmstudio.ai), ela faz uma segunda leitura e acha apelidos, nomes raros, empresas e lugares que as regras não conhecem.
 
-No Windows: instale o LM Studio, abra uma vez e rode o `Configurar_IA_Local.bat`. O selo no topo da página deve mostrar **"IA local: conectada"**.
+No Windows: instale o LM Studio, abra uma vez e rode o [Configurar_IA_Local.bat](https://github.com/jardimadv-maker/anonimizador-saude-local-ia/releases/latest/download/Configurar_IA_Local.bat). O selo no topo da página deve mostrar **"IA local: conectada"**.
 
 - Passo a passo manual, também para Mac e Linux: [docs/LM_STUDIO.md](docs/LM_STUDIO.md)
 - Computador e modelos: [docs/HARDWARE_E_MODELOS.md](docs/HARDWARE_E_MODELOS.md)
@@ -86,9 +90,15 @@ Detalhes: [docs/SEGURANCA.md](docs/SEGURANCA.md).
 
 A página [testes/testes.html](testes/testes.html) roda 58 casos fictícios. As instruções estão no topo dela.
 
+## Achou um erro?
+
+Abra um relato em [Issues](https://github.com/jardimadv-maker/anonimizador-saude-local-ia/issues), sempre com **dados inventados**. A página é pública: nunca cole ali trecho de prontuário, exame ou qualquer dado de paciente.
+
 ## Como citar
 
-JARDIM, Daniel Fleischer. **Anonimizador Saúde**. Versão 0.1.0. Zenodo, 2026. Software. DOI: [10.5281/zenodo.25614401](https://doi.org/10.5281/zenodo.25614401).
+JARDIM, Daniel Fleischer. **Anonimizador Saúde**. Versão 0.1.0. Zenodo, 2026. Software. DOI: [10.5281/zenodo.25614400](https://doi.org/10.5281/zenodo.25614400).
+
+Texto de apresentação: JARDIM, Daniel Fleischer. **Do prontuário ao Markdown**: um conversor e anonimizador local para a saúde. Zenodo, 2026. Preprint. DOI: [10.5281/zenodo.25614544](https://doi.org/10.5281/zenodo.25614544).
 
 ## Uso de IA no desenvolvimento
 
