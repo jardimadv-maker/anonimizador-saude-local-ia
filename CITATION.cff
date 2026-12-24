@@ -3,7 +3,8 @@ message: "Se você usar este programa, cite-o como indicado abaixo."
 type: software
 title: "Anonimizador Saúde"
 version: "0.1.0"
-doi: 10.6084/m9.figshare.35492077
+date-released: "2026-12-24"
+doi: 10.5281/zenodo.25614401
 license: Apache-2.0
 authors:
   - family-names: "Jardim"

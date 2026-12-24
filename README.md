@@ -1,6 +1,6 @@
 # Anonimizador Saúde
 
-DOI: [10.6084/m9.figshare.35492077](https://doi.org/10.6084/m9.figshare.35492077)
+DOI: [10.5281/zenodo.25614401](https://doi.org/10.5281/zenodo.25614401)
 
 **Tira do prontuário o que identifica o paciente, no seu próprio computador, antes de você usar qualquer IA na nuvem.**
 
@@ -88,7 +88,11 @@ A página [testes/testes.html](testes/testes.html) roda 58 casos fictícios. As 
 
 ## Como citar
 
-JARDIM, Daniel Fleischer. **Anonimizador Saúde**. Versão 0.1.0. figshare, 2026. Software. DOI: [10.6084/m9.figshare.35492077](https://doi.org/10.6084/m9.figshare.35492077).
+JARDIM, Daniel Fleischer. **Anonimizador Saúde**. Versão 0.1.0. Zenodo, 2026. Software. DOI: [10.5281/zenodo.25614401](https://doi.org/10.5281/zenodo.25614401).
+
+## Uso de IA no desenvolvimento
+
+Código escrito com assistência de IA (Claude), sob direção e revisão do autor.
 
 ## Aviso
 
