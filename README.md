@@ -1,5 +1,7 @@
 # Anonimizador Saúde
 
+DOI: [10.6084/m9.figshare.35492077](https://doi.org/10.6084/m9.figshare.35492077)
+
 **Tira do prontuário o que identifica o paciente, no seu próprio computador, antes de você usar qualquer IA na nuvem.**
 
 Feito para dentistas, médicos, psicólogos, enfermeiros, fisioterapeutas e outros profissionais de saúde que querem ajuda de uma IA para estudar um caso, resumir uma evolução ou redigir um relatório, sem entregar a ela os dados do paciente.
@@ -56,6 +58,7 @@ No Windows: instale o LM Studio, abra uma vez e rode o `Configurar_IA_Local.bat`
 
 - **Não lê imagem.** PDF digitalizado, foto de prontuário, radiografia e letra de mão ficam de fora. A página avisa quando uma folha do PDF não tem texto. Não envie a imagem original à IA: o nome do paciente costuma estar impresso nela.
 - **Pode deixar passar algum dado**, sobretudo em texto todo em minúsculas, nome raro ou apelido.
+- **Tabelas:** os dados são ocultados pelo título da coluna ou da linha ("Nome", "RG", "Nascimento"...). Nomes sob outros títulos podem continuar visíveis; confira a lista "Possíveis nomes que ficaram visíveis".
 - **O contexto pode identificar.** Doença rara, cargo público ou acidente noticiado apontam a pessoa mesmo sem nome.
 - **Pode esconder um termo clínico por engano.** É só marcar "Manter visível" e refazer.
 - **Arquivo .doc (Word antigo) não é aceito.** Salve como .docx.
@@ -82,6 +85,10 @@ Detalhes: [docs/SEGURANCA.md](docs/SEGURANCA.md).
 ## Testes
 
 A página [testes/testes.html](testes/testes.html) roda 58 casos fictícios. As instruções estão no topo dela.
+
+## Como citar
+
+JARDIM, Daniel Fleischer. **Anonimizador Saúde**. Versão 0.1.0. figshare, 2026. Software. DOI: [10.6084/m9.figshare.35492077](https://doi.org/10.6084/m9.figshare.35492077).
 
 ## Aviso
 
