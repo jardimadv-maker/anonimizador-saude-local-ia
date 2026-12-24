@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "Se você usar este programa, cite-o como indicado abaixo."
+type: software
+title: "Anonimizador Saúde"
+version: "0.1.0"
+license: Apache-2.0
+authors:
+  - family-names: "Jardim"
+    given-names: "Daniel Fleischer"
+    orcid: "https://orcid.org/0009-0004-8222-5306"
+abstract: >-
+  Ferramenta de código aberto que converte prontuários, laudos e outros
+  documentos de saúde em Markdown e troca os dados que identificam o paciente
+  por rótulos, no próprio computador, com IA local opcional.
+keywords:
+  - anonimização
+  - pseudonimização
+  - LGPD
+  - dados de saúde
+  - prontuário
+  - odontologia
+  - sigilo profissional
+  - Markdown
+  - IA local

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Testes do Anonimizador Saúde</title>
+<style>body{font:14px/1.5 "Segoe UI",Arial,sans-serif;max-width:900px;margin:20px auto;padding:0 16px}.ok{color:#1f7a4d}.falha{color:#b42318}pre{white-space:pre-wrap;background:#f3f4f6;padding:8px;border-radius:6px}iframe{display:none}</style>
+</head>
+<body>
+<h1>Testes do Anonimizador Saúde</h1>
+<p>Todos os dados são fictícios. Abra por um servidor local (o navegador não deixa um arquivo do disco ler o outro): na pasta do projeto, rode <code>python -m http.server 8765 --bind 127.0.0.1</code> e acesse <code>http://127.0.0.1:8765/testes/testes.html</code>.</p>
+<p id="resumo">Rodando...</p>
+<div id="lista"></div>
+<iframe id="app" src="../Anonimizador_Saude.html"></iframe>
+<script>
+const TODAS = ['nomes','profissionais','cpf','rg','cns','convenio','registro','contato','endereco','local','estabelecimento','nascimento','datas','acesso','outros'];
+let W;
+function anonimizar(entrada, op = {}) {
+  const blocos = typeof entrada === 'string' ? entrada.split('\n\n').map(t => ({ tipo: 'md', texto: t })) : entrada;
+  const cats = new Set(TODAS.filter(c => !(op.sem || []).includes(c)));
+  const anon = W._docCriarAnonimizador({ cats, extras: op.extras || [], ia: op.ia || {}, liberados: new Set(op.liberados || []) }, W._docTextosDosBlocos(blocos));
+  const saida = W._docAnonimizarBlocos(blocos, anon);
+  return { texto: saida.map(b => b.tipo === 'tabela' ? b.linhas.map(l => l.join(' | ')).join('\n') : b.texto).join('\n\n'), chave: anon.chave(), rel: anon.relatorio() };
+}
+// numeros com digito verificador certo, sorteados na hora: nenhum fica gravado neste arquivo
+function cpfSorteado() { const b = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)); for (const n of [9, 10]) { let t = 0; for (let i = 0; i < n; i++) t += b[i] * (n + 1 - i); const r = t * 10 % 11; b.push(r === 10 ? 0 : r); } return b.join(''); }
+function cnsSorteado() { for (;;) { const s = '7' + Array.from({ length: 14 }, () => Math.floor(Math.random() * 10)).join(''); let t = 0; for (let i = 0; i < 15; i++) t += s[i] * (15 - i); if (t % 11 === 0) return s; } }
+const cpf = cpfSorteado(), cns = cnsSorteado();
+
+// some: nao pode restar no texto | fica: tem de continuar igual | tem: rotulo ou trecho esperado
+const CASOS = [
+  { nome: 'Ficha com campos em linha', entrada: 'Paciente: Fulana de Tal Exemplo Idade: 45 anos Sexo: F\nMãe: Beltrana de Tal\nMédico: Dr. Sicrano Fictício CRM/RS 00000', some: ['Fulana', 'Beltrana', 'Sicrano', 'Fictício', 'CRM/RS 00000'], fica: ['Idade: 45 anos', 'Sexo: F'], tem: ['[PACIENTE 1]', '[FAMILIAR 1]', '[PROFISSIONAL 1]', '[CRM 1]'] },
+  { nome: 'Rótulos em negrito do Word', entrada: '**Paciente:** Fulana de Tal\n**CNS:** 000 0000 0000 0000\n**CPF:** 00000000000\n**Prontuário:** 12345', some: ['Fulana', '0000', '12345'], tem: ['[PACIENTE 1]', '[CNS 1]', '[CPF 1]', '[REGISTRO 1]'] },
+  { nome: 'Tabela com rótulo na célula ao lado', entrada: [{ tipo: 'tabela', linhas: [['Paciente', 'Fulana de Tal'], ['Data de nascimento', '01/01/1980'], ['Cartão SUS', '000 0000 0000 0000'], ['Nome da mãe', 'Beltrana Exemplo'], ['Prontuário', '98765']] }], some: ['Fulana', '1980', '0000', 'Beltrana', '98765'], tem: ['[PACIENTE 1]', '[DATA DE NASCIMENTO 1]', '[CNS 1]', '[FAMILIAR 1]', '[REGISTRO 1]'] },
+  { nome: 'Tabela com rótulo no cabeçalho', entrada: [{ tipo: 'tabela', linhas: [['Nome', 'Data', 'Procedimento'], ['Fulano de Tal', '02/03/2024', 'Restauração dente 36']] }], some: ['Fulano', '2024'], fica: ['Restauração dente 36'] },
+  { nome: 'Campos separados por barra (PDF em colunas)', entrada: 'Paciente: | Fulana de Tal | Prontuário: | 445566\nCNS: | 000 0000 0000 0000 | Atendimento | nº 778899', some: ['Fulana', '445566', '0000', '778899'] },
+  { nome: 'CPF e CNS soltos, só com dígito verificador', entrada: 'Documentos ' + cpf + ' e ' + cns + ' conferidos.', some: [cpf, cns], tem: ['[CPF 1]', '[CNS 1]'] },
+  { nome: 'Evolução em texto corrido', entrada: 'Paciente Fulana, 45 anos, veio com a filha Beltrana. Fulana refere dor em dente 36 há 3 dias. Conversei com Dra. Sicrana. Beltrana ajuda nos cuidados.', some: ['Fulana', 'Beltrana', 'Sicrana'], fica: ['45 anos', 'dor em dente 36 há 3 dias'], tem: ['[PACIENTE 1] refere'] },
+  { nome: 'Evolução em caixa alta', entrada: 'PACIENTE FULANA DE TAL REFERE DOR TORÁCICA HÁ 2 DIAS. PACIENTE EM BOM ESTADO GERAL, LÚCIDA E ORIENTADA. PACIENTE NEGA ALERGIAS. PACIENTE HIPERTENSA EM USO DE LOSARTANA 50 MG.', some: ['FULANA', 'DE TAL'], fica: ['REFERE DOR TORÁCICA HÁ 2 DIAS', 'PACIENTE EM BOM ESTADO GERAL, LÚCIDA E ORIENTADA', 'PACIENTE NEGA ALERGIAS', 'PACIENTE HIPERTENSA EM USO DE LOSARTANA 50 MG'] },
+  { nome: 'Epônimos e termos clínicos ficam', entrada: 'Doença de Parkinson e síndrome de Down na família. Sinal de Murphy negativo. Glasgow 15. Classe II de Angle. Curva de Spee acentuada. Escala de Braden 18. Fratura de Colles. Cisto de Baker. Doença de Wilson. Líquido no fundo de saco de Douglas. Candida albicans.', fica: ['Parkinson', 'Down', 'Murphy', 'Glasgow 15', 'Angle', 'Spee', 'Braden 18', 'Colles', 'Baker', 'Wilson', 'Douglas', 'Candida albicans'], semRotulos: true },
+  { nome: 'Nome igual a epônimo', entrada: 'Paciente: Fulana Murphy\n\nExame: sinal de Murphy positivo. Dra. Sicrana Wilson avaliou.', some: ['Fulana', 'Sicrana', 'Sicrana Wilson'], fica: ['sinal de Murphy positivo'] },
+  { nome: 'Sinais vitais, doses e exames não mudam', entrada: 'PA 120/80 mmHg, PA 12/8, FC 72 bpm, SpO2 98%, Tax 36,5 °C, IMC 27,3. Amoxicilina 500 mg 8/8h por 7 dias. Losartana 50 mg 1-0-1. Leucócitos 7.500/mm3 (4.000-11.000). Neutrófilos 3500 (2000-7000). Plaquetas 250.000 (150.000-450.000). Hb 13,2 g/dL. Glicemia 99 mg/dL. Sopro 2/6. Urocultura 10.000-100.000 UFC/mL. CID K02.1, TUSS 81000065. Dentes 11/12/13 e 26.', semRotulos: true },
+  { nome: 'Datas viram dias contados', entrada: 'Consulta em 10/01/2024. Cirurgia em 22 de janeiro de 2024. Retorno 2024-02-10. Exame em março de 2024. Extração em 2015.', some: ['10/01', '22 de janeiro', '2024-02-10', 'março de 2024'], fica: ['em 2015'], tem: ['[DATA D0]', '[DATA D+12]', '[DATA D+31]', '[DATA M+2]'] },
+  { nome: 'Datas sem ano', entrada: '12/05 - paciente retorna.\nVeio no dia 13/05 e no dia 3 de junho. PA 12/08.', some: ['12/05', '13/05', '3 de junho'], fica: ['PA 12/08'] },
+  { nome: 'Data de nascimento vira idade', entrada: 'DN: 15/06/1980\nConsulta: 20/06/2024', some: ['1980', '15/06', '20/06'], tem: ['[DATA DE NASCIMENTO 1] (idade calculada: 44 anos)', 'Consulta: [DATA D0]'] },
+  { nome: 'Bebê: idade em meses', entrada: 'Nascimento: 10/01/2024. Consulta em 15/07/2024.', tem: ['(idade calculada: 6 mes(es))'] },
+  { nome: 'Idade acima de 89', entrada: 'Paciente de 93 anos, tabagista de 90 anos-maço, filho de 60 anos.', some: ['93 anos'], fica: ['90 anos-maço', '60 anos'], tem: ['[IDADE 90+ 1] anos'] },
+  { nome: 'Idade calculada acima de 89', entrada: 'Nascimento: 01/01/1920. Consulta em 10/01/2024.', some: ['1920'], tem: ['(idade calculada: 90 anos ou mais)'] },
+  { nome: 'Endereço, bairro e cidade', entrada: 'Endereço: Rua Inexistente, 000, apto 00, Bairro Fictício CEP: 00000-000 Telefone: (00) 90000-0000\nNatural de Cidade Imaginária/RS, mora em Vila Inventada. Reside na Rua Inventada.', some: ['Inexistente', 'Fictício', '00000-000', '90000-0000', 'Imaginária', 'Inventada'], fica: ['/RS'], tem: ['[ENDERECO 1]', '[CEP 1]', '[TELEFONE 1]', '[LOCAL 1]'] },
+  { nome: 'Hospital, clínica e empresa', entrada: 'Internado no Hospital Santo Exemplo. Encaminhado pela Clínica Odontológica Sorriso Inventado. Trabalha na Metalúrgica Imaginária. UBS 00 Vila Inventada. Clínica Médica: sem alterações. Hospital de origem.', some: ['Santo Exemplo', 'Sorriso Inventado', 'Metalúrgica Imaginária', 'Vila Inventada'], fica: ['Clínica Médica: sem alterações', 'Hospital de origem', 'Internado no Hospital ['], tem: ['[ESTABELECIMENTO 1]', '[EMPRESA 1]'] },
+  { nome: 'Assinatura do dentista em duas linhas', entrada: 'Orientações dadas.\n\nBeltrano Exemplo\nCirurgião-Dentista\nCRO-RS 00000', some: ['Beltrano', 'Exemplo', '00000'], tem: ['[PROFISSIONAL 1]', '[CRO 1]', 'Cirurgião-Dentista'] },
+  { nome: 'Outros conselhos', entrada: 'COREN-RS 000.000-ENF, CREFITO 5/00000-F, CRP 07/00000, CRF/SP 00000, RQE 00000.', some: ['000'], tem: ['[COREN 1]', '[CREFITO 1]', '[CRP 1]', '[CRF 1]', '[RQE 1]'] },
+  { nome: 'Convênio, guia e senha', entrada: 'Convênio: Plano Exemplo Carteirinha: 0 000 000000000000 0\nGuia nº 000000000 Senha: AB00000\nAtendimento: 12/05/2024 14:35', some: ['000000000000', 'Guia nº 0', 'AB00000', '12/05/2024'], fica: ['14:35'], tem: ['[CARTEIRINHA 1]', '[DATA D0]'] },
+  { nome: 'Link e código do laboratório', entrada: 'Resultado em https://exames.exemplo.invalid/laudo?id=000 Código de acesso: X0Y0Z0 fulana@exemplo.invalid', some: ['exemplo.invalid', 'X0Y0Z0'], tem: ['[LINK 1]', '[CODIGO DE ACESSO 1]', '[EMAIL 1]'] },
+  { nome: 'Iniciais do paciente', entrada: 'Paciente F.T.E., 30 anos, HAS e DM2.', some: ['F.T.E.'], fica: ['HAS e DM2'] },
+  { nome: 'Parentesco com sigla clínica', entrada: 'Antecedentes: mãe HAS, pai DM2 e IAM aos 50 anos, irmã com CA de mama.', semRotulos: true },
+  { nome: 'Recém-nascido', entrada: 'RN de Fulana de Tal, termo, Apgar 9/10, peso 3.200 g.', some: ['Fulana'], fica: ['termo, Apgar 9/10, peso 3.200 g'] },
+  { nome: 'Nome digitado em minúsculas', entrada: 'paciente: fulana de tal\nqueixa: dor', some: ['fulana', 'de tal'], fica: ['queixa: dor'] },
+  { nome: 'Anotação toda em minúsculas', entrada: 'a paciente fulana refere que o filho dela, o beltrano, saiu de casa. fulana chora. apresenta marcos do desenvolvimento adequados, lesão rosa e clara.', some: ['fulana', 'beltrano'], fica: ['marcos do desenvolvimento', 'lesão rosa e clara'] },
+  { nome: 'Minúsculas com nomes que só a IA acha', entrada: 'paciente jurandira veio com a filha crislaine, moradora de vila fictícia, refere dor lombar há 3 dias. trabalha na padaria fantasia.', ia: { pessoas: ['Jurandira', 'Crislaine'], instituicoes: ['Padaria Fantasia'], lugares: ['Vila Fictícia'] }, some: ['jurandira', 'crislaine', 'fictícia', 'fantasia'], fica: ['dor lombar há 3 dias'] },
+  { nome: 'Nome da IA escrito em minúsculas num texto normal', entrada: 'Paciente zorbina refere dor no dente 36. Zorbina nega febre. Orientada a zorbina sobre higiene.', ia: { pessoas: ['Zorbina'] }, some: ['orbina'], fica: ['dor no dente 36'] },
+  { nome: 'Nome informado pelo usuário, escrito em minúsculas', entrada: 'Paciente zorbina refere dor no dente 36. Nega febre.', extras: ['Zorbina'], some: ['zorbina'], fica: ['Nega febre'] },
+  { nome: 'Primeiro nome raro do paciente em minúsculas', entrada: 'Paciente: Zorbina Exemplina\n\nEvolução: zorbina refere melhora.', some: ['orbina', 'xemplina'], fica: ['refere melhora'] },
+  { nome: 'Nome igual a palavra comum, com a IA ligada', entrada: 'Paciente Rosa refere mancha rosa na gengiva.', ia: { pessoas: ['Rosa'] }, some: ['Rosa refere'], fica: ['mancha rosa na gengiva'] },
+  { nome: 'Cidade em minúsculas', entrada: 'moradora de canoas, veio de porto alegre com o filho, lesão nas palmas das mãos, pré-natal sem intercorrências, criança feliz.', some: ['canoas', 'porto alegre'], fica: ['palmas das mãos', 'pré-natal', 'criança feliz'] },
+  { nome: 'Ponto final depois do conselho', entrada: 'Atendida pela Dra. Sicrana, CRO/RS 00000. Retorno em 10 dias.', some: ['00000'], fica: ['. Retorno em 10 dias.'], tem: ['[CRO 1]. Retorno'] },
+  { nome: 'Tratamento seguido de nome em minúsculas', entrada: 'Encaminhada pelo Dr. wandercleison ao plantão. O Dr. responsável avaliou. A sra. refere melhora.', some: ['wandercleison'], fica: ['Dr. responsável avaliou', 'sra. refere melhora'], tem: ['Dr. [PROFISSIONAL 1]'] },
+  { nome: 'Siglas iguais a nomes', entrada: 'Dor EVA 7/10. Evoluiu com SARA. Anti-HIV por ELISA não reagente. ANA negativo.', semRotulos: true },
+  { nome: 'Filiação com dois nomes', entrada: 'Filiação: Beltrana Exemplo e Sicrano Exemplo', tem: ['[FAMILIAR 1] e [FAMILIAR 2]'] },
+  { nome: 'Cidade desconhecida com a UF', entrada: 'Atendido em Lugar Nenhum/RS. PA 120/80. Voltou para Lugar Nenhum.', some: ['Lugar Nenhum'], fica: ['PA 120/80'] },
+  { nome: 'Nome curto e completo com o mesmo rótulo', entrada: 'Dra. Sicrana avaliou. Assinado por: Sicrana Modelo Fictícia - CRM 00000', some: ['Sicrana', 'Modelo'], tem: ['Dra. [PROFISSIONAL 1] avaliou', 'Assinado por: [PROFISSIONAL 1]'] },
+  { nome: 'Termos informados pelo usuário', entrada: 'É o único afinador de pianos da cidade. Fulustreco veio junto.', extras: ['afinador de pianos', 'Fulustreco'], some: ['afinador', 'Fulustreco'], tem: ['[TERMO 1]', '[NOME 1]'] },
+  { nome: 'Itens da IA local', entrada: 'O vizinho Zorbão trouxe o paciente da Praia Inventada depois do culto na Igreja Imaginária.', ia: { pessoas: ['Zorbão'], instituicoes: ['Igreja Imaginária'], lugares: ['Praia Inventada'] }, some: ['Zorbão', 'Praia Inventada', 'Igreja Imaginária'] },
+  { nome: 'Item liberado continua visível', entrada: 'Paciente: Fulana de Tal. Dra. Sicrana avaliou.', liberados: ['sicrana'], some: ['Fulana'], fica: ['Dra. Sicrana avaliou'] },
+  { nome: 'Item liberado com negrito no meio', entrada: 'Dra. **SICRANA** MODELO FICTÍCIA avaliou.', liberados: ['sicrana modelo ficticia'], semRotulos: true, fica: ['**SICRANA** MODELO FICTÍCIA avaliou'] },
+  { nome: 'Sem ocultar profissionais', entrada: 'Paciente: Fulana de Tal. Dr. Sicrano Exemplo CRM/RS 00000.', sem: ['profissionais'], some: ['Fulana'], fica: ['Sicrano Exemplo', 'CRM/RS 00000'] }
+];
+const el = (tag, txt, cls) => { const e = document.createElement(tag); e.textContent = txt; if (cls) e.className = cls; return e; };
+function rodar() {
+  W = document.getElementById('app').contentWindow;
+  let ok = 0; const falhas = [];
+  for (const c of CASOS) {
+    const p = []; let r = { texto: '', chave: {} };
+    try {
+      r = anonimizar(c.entrada, c);
+      for (const s of c.some || []) if (r.texto.includes(s)) p.push('continuou visível: "' + s + '"');
+      for (const s of c.fica || []) if (!r.texto.includes(s)) p.push('sumiu ou mudou: "' + s + '"');
+      for (const s of c.tem || []) if (!r.texto.includes(s)) p.push('faltou: "' + s + '"');
+      if (c.semRotulos && Object.keys(r.chave).length) p.push('não devia ocultar nada, mas ocultou: ' + JSON.stringify(r.chave));
+      const volta = W.aplicarChave(r.texto, r.chave);
+      if (/\[[A-Z][A-Z0-9+ ]* \d+\]|\[DATA/.test(volta.texto)) p.push('a chave não desfez todos os rótulos');
+    } catch (e) { p.push('erro: ' + e.message); }
+    if (p.length) falhas.push(c.nome); else ok++;
+    const d = document.createElement('details'); if (p.length) d.open = true;
+    d.append(el('summary', (p.length ? 'FALHA  ' : 'ok  ') + c.nome, p.length ? 'falha' : 'ok'), ...p.map(x => el('div', x, 'falha')), el('pre', r.texto));
+    document.getElementById('lista').append(d);
+  }
+  document.getElementById('resumo').textContent = ok + ' de ' + CASOS.length + ' testes passaram.';
+  window.RESULTADO = { ok, total: CASOS.length, falhas };
+}
+document.getElementById('app').onload = rodar;
+</script>
+</body>
+</html>
