@@ -108,6 +108,13 @@ Código escrito com assistência de IA (Claude), sob direção e revisão do aut
 
 Ferramenta de apoio, fornecida no estado em que se encontra, sem garantias, nos termos da licença. Não garante anonimização completa e não substitui a orientação do seu conselho profissional nem aconselhamento jurídico. Quem compartilha o material responde pela revisão.
 
+## Autor
+
+Daniel Fleischer Jardim, advogado (OAB/RS 55.402), Porto Alegre.
+
+- ORCID: [0009-0004-8222-5306](https://orcid.org/0009-0004-8222-5306)
+- LinkedIn: [daniel-fleischer-jardim-426604314](https://www.linkedin.com/in/daniel-fleischer-jardim-426604314/)
+
 ## Licença
 
 Copyright 2026 Daniel Fleischer Jardim. [Licença Apache 2.0](LICENSE).
